@@ -1,0 +1,76 @@
+{
+  "hardware_envelope": {
+    "mcu_clock_hz": 80000000,
+    "sram_budget_bytes": 131072,
+    "sram_budget_kb": 128.0,
+    "param_budget": 100000,
+    "latency_budget_ms": 500.0
+  },
+  "model_architecture": {
+    "in_channels": 16,
+    "edge_dim": 3,
+    "hidden_channels": 72,
+    "head_dim": 64,
+    "spec_dim": 0,
+    "spec_hidden": 0,
+    "use_spec2d": true,
+    "spec2d_channels": [
+      16,
+      36,
+      72,
+      112
+    ],
+    "spec2d_keep_freq_res": true,
+    "spec2d_use_deltas": true,
+    "spec2d_use_se": true,
+    "spec2d_se_reduction": 8,
+    "num_layers": 4,
+    "num_classes": 25,
+    "max_peaks": 90,
+    "knn_k": 5,
+    "deployed_params": 95857,
+    "folded_params_total": 93601,
+    "flash_fp32_kb": 365.63,
+    "flash_int8_kb": 106.41
+  },
+  "sram_audit_bytes": {
+    "phase1_dsp_fp32": 71956,
+    "phase2_gnn_fp32": 76252,
+    "phase2b_spec2d_fp32": 112996,
+    "peak_fp32_bytes": 112996,
+    "peak_fp32_kb": 110.35,
+    "phase1_dsp_quant": 48176,
+    "phase2_gnn_quant": 31792,
+    "phase2b_spec2d_quant": 30052,
+    "peak_quant_bytes": 48176,
+    "peak_quant_kb": 47.05
+  },
+  "compute_audit_80mhz": {
+    "dsp_cycles": 10268512,
+    "dsp_ms": 128.36,
+    "gnn_macs": 2626872,
+    "spec2d_macs": 2615440,
+    "total_nn_macs": 5242312,
+    "gnn_fp32_ms": 205.49,
+    "gnn_int8_ms": 84.57,
+    "total_fp32_ms": 333.85,
+    "total_int8_ms": 212.93
+  },
+  "analytical_gates": {
+    "params_ok": true,
+    "sram_fp32_ok": true,
+    "sram_quant_ok": true,
+    "latency_fp32_ok": true,
+    "latency_int8_ok": true
+  },
+  "runtime_verification": {
+    "test_graphs_evaluated": 4930,
+    "pyg_free_max_abs_diff": 4.05e-06,
+    "pyg_free_exact_match": true,
+    "torch_fp32_macro_f1": 0.808,
+    "numpy_fp32_macro_f1": 0.808,
+    "numpy_int8_macro_f1": 0.8083,
+    "int8_macro_f1_drop": -0.0003
+  },
+  "all_nir_gates_passed": true
+}

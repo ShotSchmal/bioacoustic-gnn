@@ -1,0 +1,248 @@
+{
+  "total_graphs": 32061,
+  "total_unique_rec_ids": 4509,
+  "num_species_present": 25,
+  "dsp": {
+    "sr_hz": 22050,
+    "n_mels": 64,
+    "n_fft": 1024,
+    "hop_length": 512,
+    "mel_fmin_hz": 250.0,
+    "mel_fmax_hz": 8000.0,
+    "min_mel_bin": 0,
+    "noise_floor_percentile": 20.0,
+    "max_peaks": 90,
+    "knn_k": 5,
+    "max_chunks_per_rec": 8,
+    "node_features_base": [
+      "norm_time",
+      "norm_freq",
+      "norm_amp",
+      "local_bandwidth"
+    ],
+    "node_features_dyn": [
+      "local_duration",
+      "local_slope",
+      "peak_snr",
+      "spectral_sharpness",
+      "spectral_asym",
+      "temporal_asym",
+      "harmonic_2x_ratio",
+      "subharmonic_half_ratio"
+    ],
+    "edge_features": [
+      "dt",
+      "df",
+      "euclidean_dist"
+    ],
+    "spec_summary_dim": 132,
+    "mel_map_shape": [
+      2,
+      64,
+      64
+    ],
+    "mel_map_dtype": "uint8"
+  },
+  "species": {
+    "Emberiza calandra": {
+      "label": 22,
+      "genus": "Emberiza",
+      "graphs": 1432,
+      "unique_rec_ids": 198,
+      "mean_nodes": 49.34,
+      "raw_wavs_seen": 1432
+    },
+    "Emberiza citrinella": {
+      "label": 20,
+      "genus": "Emberiza",
+      "graphs": 1405,
+      "unique_rec_ids": 195,
+      "mean_nodes": 38.31,
+      "raw_wavs_seen": 1405
+    },
+    "Emberiza hortulana": {
+      "label": 23,
+      "genus": "Emberiza",
+      "graphs": 1323,
+      "unique_rec_ids": 199,
+      "mean_nodes": 27.37,
+      "raw_wavs_seen": 1323
+    },
+    "Emberiza pusilla": {
+      "label": 24,
+      "genus": "Emberiza",
+      "graphs": 1253,
+      "unique_rec_ids": 200,
+      "mean_nodes": 28.47,
+      "raw_wavs_seen": 1253
+    },
+    "Emberiza schoeniclus": {
+      "label": 21,
+      "genus": "Emberiza",
+      "graphs": 1475,
+      "unique_rec_ids": 197,
+      "mean_nodes": 37.61,
+      "raw_wavs_seen": 1475
+    },
+    "Phylloscopus collybita": {
+      "label": 5,
+      "genus": "Phylloscopus",
+      "graphs": 1507,
+      "unique_rec_ids": 200,
+      "mean_nodes": 41.74,
+      "raw_wavs_seen": 1507
+    },
+    "Phylloscopus inornatus": {
+      "label": 9,
+      "genus": "Phylloscopus",
+      "graphs": 1373,
+      "unique_rec_ids": 200,
+      "mean_nodes": 24.86,
+      "raw_wavs_seen": 1373
+    },
+    "Phylloscopus sibilatrix": {
+      "label": 7,
+      "genus": "Phylloscopus",
+      "graphs": 1450,
+      "unique_rec_ids": 200,
+      "mean_nodes": 58.92,
+      "raw_wavs_seen": 1450
+    },
+    "Phylloscopus trochiloides": {
+      "label": 8,
+      "genus": "Phylloscopus",
+      "graphs": 1331,
+      "unique_rec_ids": 185,
+      "mean_nodes": 46.65,
+      "raw_wavs_seen": 1331
+    },
+    "Phylloscopus trochilus": {
+      "label": 6,
+      "genus": "Phylloscopus",
+      "graphs": 1410,
+      "unique_rec_ids": 200,
+      "mean_nodes": 53.44,
+      "raw_wavs_seen": 1410
+    },
+    "Poecile atricapillus": {
+      "label": 18,
+      "genus": "Poecile",
+      "graphs": 1396,
+      "unique_rec_ids": 199,
+      "mean_nodes": 34.32,
+      "raw_wavs_seen": 1396
+    },
+    "Poecile cinctus": {
+      "label": 17,
+      "genus": "Poecile",
+      "graphs": 768,
+      "unique_rec_ids": 111,
+      "mean_nodes": 41.13,
+      "raw_wavs_seen": 768
+    },
+    "Poecile lugubris": {
+      "label": 19,
+      "genus": "Poecile",
+      "graphs": 336,
+      "unique_rec_ids": 48,
+      "mean_nodes": 41.24,
+      "raw_wavs_seen": 336
+    },
+    "Poecile montanus": {
+      "label": 15,
+      "genus": "Poecile",
+      "graphs": 1484,
+      "unique_rec_ids": 199,
+      "mean_nodes": 31.6,
+      "raw_wavs_seen": 1484
+    },
+    "Poecile palustris": {
+      "label": 16,
+      "genus": "Poecile",
+      "graphs": 1421,
+      "unique_rec_ids": 200,
+      "mean_nodes": 37.54,
+      "raw_wavs_seen": 1421
+    },
+    "Strix aluco": {
+      "label": 1,
+      "genus": "Strix",
+      "graphs": 1420,
+      "unique_rec_ids": 198,
+      "mean_nodes": 45.08,
+      "raw_wavs_seen": 1420
+    },
+    "Strix leptogrammica": {
+      "label": 4,
+      "genus": "Strix",
+      "graphs": 670,
+      "unique_rec_ids": 111,
+      "mean_nodes": 26.34,
+      "raw_wavs_seen": 670
+    },
+    "Strix nebulosa": {
+      "label": 0,
+      "genus": "Strix",
+      "graphs": 669,
+      "unique_rec_ids": 95,
+      "mean_nodes": 41.42,
+      "raw_wavs_seen": 669
+    },
+    "Strix uralensis": {
+      "label": 2,
+      "genus": "Strix",
+      "graphs": 1364,
+      "unique_rec_ids": 195,
+      "mean_nodes": 27.83,
+      "raw_wavs_seen": 1364
+    },
+    "Strix varia": {
+      "label": 3,
+      "genus": "Strix",
+      "graphs": 1341,
+      "unique_rec_ids": 195,
+      "mean_nodes": 47.42,
+      "raw_wavs_seen": 1341
+    },
+    "Turdus iliacus": {
+      "label": 12,
+      "genus": "Turdus",
+      "graphs": 1530,
+      "unique_rec_ids": 199,
+      "mean_nodes": 60.28,
+      "raw_wavs_seen": 1530
+    },
+    "Turdus merula": {
+      "label": 10,
+      "genus": "Turdus",
+      "graphs": 1351,
+      "unique_rec_ids": 197,
+      "mean_nodes": 68.24,
+      "raw_wavs_seen": 1351
+    },
+    "Turdus philomelos": {
+      "label": 11,
+      "genus": "Turdus",
+      "graphs": 1526,
+      "unique_rec_ids": 192,
+      "mean_nodes": 52.63,
+      "raw_wavs_seen": 1526
+    },
+    "Turdus pilaris": {
+      "label": 13,
+      "genus": "Turdus",
+      "graphs": 1304,
+      "unique_rec_ids": 199,
+      "mean_nodes": 57.57,
+      "raw_wavs_seen": 1304
+    },
+    "Turdus viscivorus": {
+      "label": 14,
+      "genus": "Turdus",
+      "graphs": 1522,
+      "unique_rec_ids": 197,
+      "mean_nodes": 38.42,
+      "raw_wavs_seen": 1522
+    }
+  }
+}

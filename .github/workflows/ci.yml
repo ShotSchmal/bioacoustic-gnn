@@ -1,0 +1,132 @@
+name: Edge MCU & C99 Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  c99-firmware-verify:
+    name: C99 Firmware & Weight Export Parity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 (stdlib only)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify committed C99 INT8 header matches best_model.pt
+        run: |
+          python3 scripts/export_c_header.py \
+            --checkpoint artifacts/best_model.pt \
+            --config artifacts/model_config.json \
+            --out /tmp/bioacoustic_gnn_weights.h
+          diff -u firmware/bioacoustic_gnn_weights.h /tmp/bioacoustic_gnn_weights.h
+
+      - name: Compile ISO C99 firmware under strict warnings
+        run: |
+          gcc -std=c99 -O2 -Wall -Wextra -Werror -pedantic \
+            firmware/bgnn_infer.c firmware/test_bgnn_infer.c \
+            -lm -o /tmp/test_bgnn_infer
+
+      - name: Run C99 inference harness and assert SRAM & logit parity
+        run: |
+          /tmp/test_bgnn_infer | tee /tmp/c99_out.txt
+          python3 - << 'EOF'
+          import math
+
+          raw = open("/tmp/c99_out.txt", encoding="utf-8").read().splitlines()
+          kv = {}
+          logits = []
+          for line in raw:
+              if "=" in line:
+                  k, v = line.split("=", 1)
+                  kv[k.strip()] = v.strip()
+                  if k.startswith("LOGIT["):
+                      logits.append(float(v))
+
+          ws = int(kv["WORKSPACE_BYTES"])
+          flash = int(kv["FLASH_INT8_BYTES"])
+          pred = int(kv["PRED_CLASS"].split()[0])
+
+          assert ws <= 131072, f"SRAM overflow: {ws} > 131072"
+          assert ws == 113216, f"Unexpected C99 workspace size: {ws}"
+          assert flash == 108964, f"Unexpected INT8 flash bytes: {flash}"
+          assert pred == 0, f"Unexpected predicted class: {pred}"
+          assert len(logits) == 25 and all(math.isfinite(x) for x in logits), "Invalid logits"
+          assert abs(logits[0] - 0.8315016) < 1e-4, f"LOGIT[00] mismatch: {logits[0]}"
+          print(
+              f"C99 verify OK: SRAM={ws} B (<=131072), "
+              f"Flash_INT8={flash} B, pred={pred}, logit0={logits[0]:.7f}"
+          )
+          EOF
+
+  mcu-math-audit:
+    name: MCU Analytical Budget & Syntax Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 (stdlib only)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Byte-compile Python modules and validate 25-species taxonomy
+        run: |
+          python3 -m py_compile \
+            src/*.py \
+            scripts/*.py \
+            kaggle_runner/build_kernel.py \
+            kaggle_runner/build_dataset_kernel.py
+          python3 - << 'EOF'
+          import sys
+
+          sys.path.insert(0, "src")
+          from taxonomy import GENERA, NUM_CLASSES, NUM_GENERA, RARE_SPECIES_INDICES, TAXONOMY
+
+          assert NUM_CLASSES == 25 and len(TAXONOMY) == 25
+          assert NUM_GENERA == 5 and len(GENERA) == 5
+          assert len(RARE_SPECIES_INDICES) == 6
+          print(
+              f"Taxonomy OK: {NUM_CLASSES} species across {NUM_GENERA} genera "
+              f"({len(RARE_SPECIES_INDICES)} rare)"
+          )
+          EOF
+
+      - name: Run v4.1 MCU analytical SRAM/Flash/latency audit
+        run: |
+          python3 src/edge_profiler.py --math-only \
+            --in-channels 16 --hidden-channels 72 --head-dim 64 \
+            --use-spec2d --spec2d-channels 16,36,72,112 \
+            --spec2d-keep-freq-res --spec2d-use-deltas \
+            --spec2d-use-se --spec2d-se-reduction 8 \
+            --out /tmp/edge_audit.json
+          python3 - << 'EOF'
+          import json
+
+          rep = json.load(open("/tmp/edge_audit.json", encoding="utf-8"))
+          assert rep["all_nir_gates_passed"] is True, rep
+          assert all(rep["analytical_gates"].values()), rep["analytical_gates"]
+
+          arch = rep["model_architecture"]
+          sram = rep["sram_audit_bytes"]
+          comp = rep["compute_audit_80mhz"]
+
+          assert arch["deployed_params"] == 95857 and arch["deployed_params"] < 100000
+          assert arch["folded_params_total"] == 93601
+          assert sram["peak_fp32_bytes"] <= 131072 and sram["peak_quant_bytes"] <= 131072
+          assert comp["total_fp32_ms"] <= 500.0 and comp["total_int8_ms"] <= 500.0
+          print(
+              f"MCU audit OK: params={arch['deployed_params']} (folded={arch['folded_params_total']}), "
+              f"flash_int8={arch['flash_int8_kb']} KB, "
+              f"sram_fp32={sram['peak_fp32_kb']} KB / quant={sram['peak_quant_kb']} KB, "
+              f"lat_int8={comp['total_int8_ms']} ms"
+          )
+          EOF

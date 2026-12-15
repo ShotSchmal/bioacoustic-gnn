@@ -1,0 +1,11 @@
+# Recommended: Python 3.10-3.12 for PyTorch & PyTorch Geometric wheels
+requests
+python-dotenv
+librosa
+soundfile
+numpy
+scipy
+torch
+torch_geometric
+matplotlib
+scikit-learn
