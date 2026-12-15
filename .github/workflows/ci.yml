@@ -130,3 +130,36 @@ jobs:
               f"lat_int8={comp['total_int8_ms']} ms"
           )
           EOF
+
+  demo-smoke-test:
+    name: HF Space Demo DSP & C99 Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: demo/requirements.txt
+
+      - name: Install system audio decoder (ffmpeg) and demo dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python3 -m pip install --upgrade pip
+          pip install -r demo/requirements.txt
+
+      - name: Byte-compile demo and packager scripts
+        run: |
+          python3 -m py_compile demo/*.py scripts/build_hf_space.py scripts/fetch_demo_examples.py
+
+      - name: Assemble standalone HF Space bundle
+        run: |
+          python3 scripts/build_hf_space.py --out /tmp/hf_space_dist
+
+      - name: Run zero-PyTorch end-to-end DSP + C99 INT8 + Gradio smoke test
+        run: |
+          python3 demo/test_demo_smoke.py --space-dir /tmp/hf_space_dist

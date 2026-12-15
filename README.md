@@ -3,6 +3,7 @@
 # Bioacoustic GNN — Автономный классификатор 25 видов птиц для Edge MCU
 
 [![CI](https://github.com/ShotSchmal/bioacoustic-gnn/actions/workflows/ci.yml/badge.svg)](https://github.com/ShotSchmal/bioacoustic-gnn/actions/workflows/ci.yml)
+[![Hugging Face Spaces](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Spaces%20Demo-FFD21E?logo=huggingface&logoColor=000)](https://huggingface.co/spaces/ShotSchmal/bioacoustic-gnn)
 [![ISO C99](https://img.shields.io/badge/C99-zero--malloc-00599C?logo=c&logoColor=white)](firmware/bgnn_infer.c)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](requirements.txt)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
@@ -109,7 +110,17 @@ flowchart LR
 
 ---
 
-## 6. Быстрый старт и воспроизведение
+## 6. Интерактивное CPU-демо (`Gradio` + родной `ISO C99 INT8`)
+
+В папке [`demo/`](demo/app.py) находится готовый к развёртыванию на **Hugging Face Spaces (CPU Basic, Python 3.12)** веб-интерфейс ([`ShotSchmal/bioacoustic-gnn`](https://huggingface.co/spaces/ShotSchmal/bioacoustic-gnn), проверьте слаг Space после публикации):
+- **Без PyTorch и PyG в рантайме:** [`demo/c99_runtime.py`](demo/c99_runtime.py) компилирует [`firmware/bgnn_infer.c`](firmware/bgnn_infer.c) в shared library (`libbgnn_infer.so` / `bgnn_infer.dll`) и вызывает `bgnn_infer_int8()` через `ctypes` с потокобезопасным выделением `bgnn_workspace_t` (`113,216 B`).
+- **Побитовый DSP-контракт `v4.1`:** [`demo/dsp_bridge.py`](demo/dsp_bridge.py) повторяет `data_pipeline.py` (полосовой фильтр Баттерворта `250–8000 Гц` до RMS, до `8` активных 3с-чанков) + `graph_builder.py` + `hybrid2d` (`16` узловых признаков, `k=5`, `mel_map uint8[2, 64, 64]`), рисует мел-спектрограмму с наложенным графом событий, Top-5 видов и вероятности 5 родов.
+- **Честная валидация:** отдельный замер `DSP + Graph ms` и `C99 INT8 Inference ms`, усреднение логитов по чанкам (`Rec Acc 90.35%`), предупреждение при тишине (`no_peaks`) и низкой уверенности (`< 45%`, закрытое множество из 25 видов).
+- **Сборка и проверка:** `python3 scripts/build_hf_space.py --out hf_space_dist` собирает самодостаточный бандл с CC-лицензированными примерами ([`demo/examples/CREDITS.md`](demo/examples/CREDITS.md)) и проверяется CI-джобом `demo-smoke-test`.
+
+---
+
+## 7. Быстрый старт и воспроизведение
 
 > Локально на Windows рекомендуется Python **3.10–3.12** для `torch`/`torch_geometric`. Аналитический аудит MCU (`--math-only`), pre-flight API и экспорт C99-заголовка (`scripts/export_c_header.py`) работают на чистой стандартной библиотеке Python без `torch`/`numpy`. Облачное обучение выполняется на Kaggle Notebooks.
 
@@ -141,11 +152,11 @@ flowchart LR
 
 ---
 
-## 7. Структура репозитория
+## 8. Структура репозитория
 
 ```text
 bioacoustic-gnn/
-├── .github/workflows/ci.yml         # GitHub Actions CI: C99 сборка/паритет + MCU-аудит (без GPU)
+├── .github/workflows/ci.yml         # GitHub Actions CI: C99 паритет + MCU-аудит + demo-smoke-test
 ├── LICENSE                          # Лицензия MIT
 ├── README.md / README.en.md         # Документация проекта (RU / EN)
 ├── AGENTS.md                        # Инварианты DSP/ML/MCU и правила безопасности
@@ -158,9 +169,18 @@ bioacoustic-gnn/
 │   ├── model.py                     # BioacousticGNN + MicroSpec2D + SE(r=8)
 │   ├── train.py                     # Zero-leakage split по rec_id, Audio Mixup, EMA, Top-K avg, prior calib
 │   └── edge_profiler.py             # Аудит SRAM/Flash/80 МГц + PyG-free NumPy + INT8 PTQ проверка
+├── demo/
+│   ├── app.py                       # Gradio CPU-демо: 25 видов, 5 родов, граф на спектрограмме
+│   ├── c99_runtime.py               # Компиляция и потокобезопасный ctypes-вызов firmware/bgnn_infer.c
+│   ├── dsp_bridge.py                # Чистый DSP-мост v4.1 (250-8000 Гц, hybrid2d, без PyTorch)
+│   ├── test_demo_smoke.py           # Сквозной smoke-тест бандла HF Spaces + C99 паритет
+│   ├── requirements.txt / packages.txt # Зависимости CPU Basic (без torch/PyG; gcc + ffmpeg)
+│   └── examples/                    # 6 CC-лицензированных полевых записей + CREDITS.md
 ├── scripts/
 │   ├── check_taxonomy_api.py        # Pre-flight проверка доступности видов в Xeno-canto API v3
 │   ├── export_c_header.py           # Экспорт свёрнутых INT8 весов в C99 заголовок (stdlib-only)
+│   ├── fetch_demo_examples.py       # Сбор открытых аудиопримеров (CC BY / CC BY-SA) с Xeno-canto v3
+│   ├── build_hf_space.py            # Сборщик самодостаточного бандла hf_space_dist/ + аудит утечек
 │   └── visualize_samples.py         # Визуализация примеров графов на мел-спектрограмме
 ├── firmware/
 │   ├── bioacoustic_gnn_weights.h    # Экспортированные INT8 веса v4.1 (108,964 B)

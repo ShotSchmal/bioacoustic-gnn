@@ -30,3 +30,7 @@ kaggle_tmp_work/
 kaggle_tmp_ds/
 .DS_Store
 Thumbs.db
+hf_space_dist/
+demo/*.dll
+demo/*.so
+demo/*.dylib

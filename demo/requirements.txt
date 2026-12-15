@@ -1,0 +1,6 @@
+gradio>=5.0,<6.0
+numpy>=1.26,<3.0
+scipy>=1.11
+librosa>=0.10.2
+soundfile>=0.12.1
+matplotlib>=3.8

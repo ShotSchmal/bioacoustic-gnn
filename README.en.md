@@ -3,6 +3,7 @@
 # Bioacoustic GNN — Autonomous 25-Species Bird Classifier for Edge MCUs
 
 [![CI](https://github.com/ShotSchmal/bioacoustic-gnn/actions/workflows/ci.yml/badge.svg)](https://github.com/ShotSchmal/bioacoustic-gnn/actions/workflows/ci.yml)
+[![Hugging Face Spaces](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Spaces%20Demo-FFD21E?logo=huggingface&logoColor=000)](https://huggingface.co/spaces/ShotSchmal/bioacoustic-gnn)
 [![ISO C99](https://img.shields.io/badge/C99-zero--malloc-00599C?logo=c&logoColor=white)](firmware/bgnn_infer.c)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](requirements.txt)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
@@ -107,7 +108,17 @@ The deployed `v4.1` checkpoint ([artifacts/edge_readiness_report.json](artifacts
 
 ---
 
-## 6. Quickstart & Reproduction
+## 6. Interactive CPU Demo (`Gradio` + Native `ISO C99 INT8`)
+
+The [`demo/`](demo/app.py) directory provides a ready-to-deploy **Hugging Face Spaces (CPU Basic, Python 3.12)** web app ([`ShotSchmal/bioacoustic-gnn`](https://huggingface.co/spaces/ShotSchmal/bioacoustic-gnn) — verify the Space slug upon creation):
+- **Zero PyTorch / PyG at runtime:** [`demo/c99_runtime.py`](demo/c99_runtime.py) compiles [`firmware/bgnn_infer.c`](firmware/bgnn_infer.c) into a shared library (`libbgnn_infer.so` / `bgnn_infer.dll`) and invokes `bgnn_infer_int8()` via `ctypes` using a per-call thread-safe `bgnn_workspace_t` (`113,216 B`).
+- **Bit-exact `v4.1` DSP bridge:** [`demo/dsp_bridge.py`](demo/dsp_bridge.py) mirrors `data_pipeline.py` (pre-RMS `250-8000 Hz` 4th-order Butterworth bandpass, up to `8` energetic 3s chunks) + `graph_builder.py` + `hybrid2d` (`16` node features, `k=5`, `mel_map uint8[2, 64, 64]`), overlaying the acoustic event graph on the mel spectrogram alongside Top-5 species and 5-genus probability bars.
+- **Transparent reporting:** separates `DSP + Graph ms` and `C99 INT8 Inference ms`, averages logits across chunks (`Rec Acc 90.35%`), and warns on silence (`no_peaks`) or low confidence (`< 45%`, closed 25-species set).
+- **Packaging & CI verification:** `python3 scripts/build_hf_space.py --out hf_space_dist` builds the self-contained Space bundle with CC-licensed field examples ([`demo/examples/CREDITS.md`](demo/examples/CREDITS.md)), verified by the `demo-smoke-test` CI job.
+
+---
+
+## 7. Quickstart & Reproduction
 
 > Local MCU math audit (`--math-only`), C99 weight export (`scripts/export_c_header.py`), firmware compilation/verification, and Xeno-canto API pre-flight checks require **only the Python standard library** and `gcc`/`clang`. Full PyTorch Geometric training runs on Kaggle Notebooks (or locally on Python `3.10-3.12`).
 
@@ -149,11 +160,11 @@ The deployed `v4.1` checkpoint ([artifacts/edge_readiness_report.json](artifacts
 
 ---
 
-## 7. Repository Structure
+## 8. Repository Structure
 
 ```text
 bioacoustic-gnn/
-├── .github/workflows/ci.yml         # GitHub Actions CI: C99 build/parity + MCU budget gates
+├── .github/workflows/ci.yml         # GitHub Actions CI: C99 parity + MCU budget + demo-smoke-test
 ├── LICENSE                          # MIT License
 ├── README.md / README.en.md         # Documentation (RU / EN)
 ├── AGENTS.md                        # DSP/ML/MCU invariants and security rules
@@ -166,9 +177,18 @@ bioacoustic-gnn/
 │   ├── model.py                     # BioacousticGNN + MicroSpec2D + SE(r=8)
 │   ├── train.py                     # Zero-leakage rec_id split, Audio Mixup, EMA, Top-K avg, prior calib
 │   └── edge_profiler.py             # SRAM/Flash/80 MHz profiler + PyG-free NumPy + INT8 PTQ check
+├── demo/
+│   ├── app.py                       # Gradio CPU app: 25 species, 5 genera, event graph overlay
+│   ├── c99_runtime.py               # Thread-safe ctypes wrapper compiling firmware/bgnn_infer.c
+│   ├── dsp_bridge.py                # Pure v4.1 DSP bridge (250-8000 Hz, hybrid2d, zero PyTorch)
+│   ├── test_demo_smoke.py           # End-to-end HF Space bundle + C99 parity smoke test
+│   ├── requirements.txt / packages.txt # CPU Basic deps (zero torch/PyG; gcc + ffmpeg)
+│   └── examples/                    # 6 CC-licensed field recordings + CREDITS.md
 ├── scripts/
 │   ├── check_taxonomy_api.py        # Xeno-canto API v3 pre-flight coverage check
 │   ├── export_c_header.py           # Pure-stdlib BN-folded INT8 C99 weight header exporter
+│   ├── fetch_demo_examples.py       # Fetch open-license (CC BY / CC BY-SA) field samples from Xeno-canto v3
+│   ├── build_hf_space.py            # Self-contained hf_space_dist/ packager + leak audit
 │   └── visualize_samples.py         # Acoustic event graph overlay plots
 ├── firmware/
 │   ├── bioacoustic_gnn_weights.h    # Exported v4.1 INT8 weights (108,964 B Flash)
