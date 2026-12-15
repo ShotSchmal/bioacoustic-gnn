@@ -3,7 +3,8 @@
 # Bioacoustic GNN — Автономный классификатор 25 видов птиц для Edge MCU
 
 [![CI](https://github.com/ShotSchmal/bioacoustic-gnn/actions/workflows/ci.yml/badge.svg)](https://github.com/ShotSchmal/bioacoustic-gnn/actions/workflows/ci.yml)
-[![Hugging Face Spaces](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Spaces%20Demo-FFD21E?logo=huggingface&logoColor=000)](https://huggingface.co/spaces/ShotSchmal/bioacoustic-gnn)
+[![Live WASM Demo](https://img.shields.io/badge/Live%20Demo-WebAssembly%20C99-10B981?logo=webassembly&logoColor=white)](https://shotschmal.github.io/bioacoustic-gnn/)
+[![Hugging Face Spaces](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Static%20Space-FFD21E?logo=huggingface&logoColor=000)](https://huggingface.co/spaces/ShotSchmal/bioacoustic-gnn)
 [![ISO C99](https://img.shields.io/badge/C99-zero--malloc-00599C?logo=c&logoColor=white)](firmware/bgnn_infer.c)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](requirements.txt)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
@@ -110,13 +111,13 @@ flowchart LR
 
 ---
 
-## 6. Интерактивное CPU-демо (`Gradio` + родной `ISO C99 INT8`)
+## 6. Интерактивное демо (`WebAssembly` в браузере + `Gradio` C99 `ctypes`)
 
-В папке [`demo/`](demo/app.py) находится готовый к развёртыванию на **Hugging Face Spaces (CPU Basic, Python 3.12)** веб-интерфейс ([`ShotSchmal/bioacoustic-gnn`](https://huggingface.co/spaces/ShotSchmal/bioacoustic-gnn), проверьте слаг Space после публикации):
-- **Без PyTorch и PyG в рантайме:** [`demo/c99_runtime.py`](demo/c99_runtime.py) компилирует [`firmware/bgnn_infer.c`](firmware/bgnn_infer.c) в shared library (`libbgnn_infer.so` / `bgnn_infer.dll`) и вызывает `bgnn_infer_int8()` через `ctypes` с потокобезопасным выделением `bgnn_workspace_t` (`113,216 B`).
-- **Побитовый DSP-контракт `v4.1`:** [`demo/dsp_bridge.py`](demo/dsp_bridge.py) повторяет `data_pipeline.py` (полосовой фильтр Баттерворта `250–8000 Гц` до RMS, до `8` активных 3с-чанков) + `graph_builder.py` + `hybrid2d` (`16` узловых признаков, `k=5`, `mel_map uint8[2, 64, 64]`), рисует мел-спектрограмму с наложенным графом событий, Top-5 видов и вероятности 5 родов.
-- **Честная валидация:** отдельный замер `DSP + Graph ms` и `C99 INT8 Inference ms`, усреднение логитов по чанкам (`Rec Acc 90.35%`), предупреждение при тишине (`no_peaks`) и низкой уверенности (`< 45%`, закрытое множество из 25 видов).
-- **Сборка и проверка:** `python3 scripts/build_hf_space.py --out hf_space_dist` собирает самодостаточный бандл с CC-лицензированными примерами ([`demo/examples/CREDITS.md`](demo/examples/CREDITS.md)) и проверяется CI-джобом `demo-smoke-test`.
+1. **Статическое WebAssembly-демо (`web_demo/`, 100% в браузере без сервера):**
+   - [`.github/workflows/deploy-wasm-demo.yml`](.github/workflows/deploy-wasm-demo.yml) компилирует [`firmware/bgnn_infer.c`](firmware/bgnn_infer.c) через Emscripten в `bgnn_infer.wasm`, проверяет паритет в Node.js (`113,216 B` SRAM, `abs_diff < 1e-6`), автоматически публикует сайт на **GitHub Pages** и собирает артефакт **`hf-static-space-bundle`** для бесплатного **Hugging Face Static Space** (`sdk: static`).
+   - В [`web_demo/`](web_demo/index.html) реализован чистый JS-тракт `v4.1` (250–8000 Гц `sosfilt`, Slaney-мел, `hybrid2d`, `<canvas>` со спектрограммой и графом `k=5`) + 6 CC-лицензированных примеров ([`demo/examples/CREDITS.md`](demo/examples/CREDITS.md)).
+2. **Python `Gradio`-версия (`demo/app.py`, для локального CPU или Docker/Compute):**
+   - [`demo/c99_runtime.py`](demo/c99_runtime.py) компилирует [`firmware/bgnn_infer.c`](firmware/bgnn_infer.c) в shared library (`libbgnn_infer.so` / `bgnn_infer.dll`) и вызывает `bgnn_infer_int8()` через `ctypes`; [`demo/dsp_bridge.py`](demo/dsp_bridge.py) повторяет DSP-контракт `v4.1`, проверяется CI-джобом `demo-smoke-test`.
 
 ---
 
@@ -169,13 +170,8 @@ bioacoustic-gnn/
 │   ├── model.py                     # BioacousticGNN + MicroSpec2D + SE(r=8)
 │   ├── train.py                     # Zero-leakage split по rec_id, Audio Mixup, EMA, Top-K avg, prior calib
 │   └── edge_profiler.py             # Аудит SRAM/Flash/80 МГц + PyG-free NumPy + INT8 PTQ проверка
-├── demo/
-│   ├── app.py                       # Gradio CPU-демо: 25 видов, 5 родов, граф на спектрограмме
-│   ├── c99_runtime.py               # Компиляция и потокобезопасный ctypes-вызов firmware/bgnn_infer.c
-│   ├── dsp_bridge.py                # Чистый DSP-мост v4.1 (250-8000 Гц, hybrid2d, без PyTorch)
-│   ├── test_demo_smoke.py           # Сквозной smoke-тест бандла HF Spaces + C99 паритет
-│   ├── requirements.txt / packages.txt # Зависимости CPU Basic (без torch/PyG; gcc + ffmpeg)
-│   └── examples/                    # 6 CC-лицензированных полевых записей + CREDITS.md
+├── demo/                            # Gradio CPU-демо (ctypes C99 INT8, без PyTorch) + examples/
+├── web_demo/                        # Статическое WebAssembly-демо для HF Static Space / GitHub Pages
 ├── scripts/
 │   ├── check_taxonomy_api.py        # Pre-flight проверка доступности видов в Xeno-canto API v3
 │   ├── export_c_header.py           # Экспорт свёрнутых INT8 весов в C99 заголовок (stdlib-only)

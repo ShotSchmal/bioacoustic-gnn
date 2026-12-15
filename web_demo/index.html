@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bioacoustic GNN v4.1 — WebAssembly ISO C99 INT8 Demo</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>Bioacoustic GNN (<code>v4.1</code>) — Browser WebAssembly ISO C99 INT8</h1>
+        <p class="subtitle">
+          Zero-server, zero-PyTorch dual-branch classifier (<strong>4x GINEConv</strong> + <strong>MicroSpec2D-SE</strong>)
+          running native <code>firmware/bgnn_infer.c</code> compiled to <code>WebAssembly</code> in your browser.
+        </p>
+      </div>
+      <div class="badges">
+        <span class="badge mcu">95.9k params | 110.56 KB SRAM | 106.41 KB Flash | 212.93 ms @ 80 MHz</span>
+        <span id="wasmStatus" class="badge loading">Loading WASM C99 INT8...</span>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="panel left">
+        <h2>1. Audio Input</h2>
+        <label id="dropZone" class="drop-zone" for="fileInput">
+          <input id="fileInput" type="file" accept="audio/*" hidden />
+          <strong>Choose or drop an audio file</strong>
+          <span>WAV, MP3, OGG, FLAC (mono/stereo, up to 90s)</span>
+        </label>
+
+        <div class="controls-row">
+          <button id="micBtn" class="btn secondary" type="button">Record Microphone</button>
+          <span id="fileMeta" class="muted">No file loaded</span>
+        </div>
+
+        <audio id="audioPlayer" controls class="player" hidden></audio>
+
+        <h3>2. CC-Licensed Field Examples (Xeno-canto <code>q:A/B</code>)</h3>
+        <div id="examplesList" class="examples-grid"></div>
+        <p class="credits-note">
+          Attribution &amp; Creative Commons licenses:
+          <a href="./examples/CREDITS.md" target="_blank" rel="noopener">examples/CREDITS.md</a>
+        </p>
+
+        <details class="taxonomy-box">
+          <summary>Supported 25 Species (5 Genera x 5 Species)</summary>
+          <div id="taxonomyTable"></div>
+          <p class="muted small">
+            Closed-set classifier: always predicts over these 25 species. Unseen birds or background
+            noise trigger a low-confidence (&lt; 45%) warning.
+          </p>
+        </details>
+      </section>
+
+      <section class="panel right">
+        <div id="statusBanner" class="status-banner info">
+          <h3>Ready</h3>
+          <p>Select a bundled bird recording or upload/record audio to classify directly in WASM.</p>
+        </div>
+
+        <div class="results-grid">
+          <div class="card">
+            <h3>Top-5 Species (25-Class Closed Set)</h3>
+            <div id="speciesBars" class="bars-list">
+              <p class="muted">Waiting for audio...</p>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Genus Probability (5 Genera)</h3>
+            <div id="genusBars" class="bars-list">
+              <p class="muted">Waiting for audio...</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="telemetryBox" class="telemetry">
+          <strong>Runtime Timings:</strong> DSP + Graph: — | WASM C99 INT8: —
+        </div>
+
+        <div class="card">
+          <div class="canvas-header">
+            <h3 id="canvasTitle">Mel Spectrogram (250–8000 Hz) &amp; k=5 Acoustic Event Graph</h3>
+            <span id="graphStats" class="muted small"></span>
+          </div>
+          <canvas id="specCanvas" width="840" height="360"></canvas>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./bgnn_infer.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

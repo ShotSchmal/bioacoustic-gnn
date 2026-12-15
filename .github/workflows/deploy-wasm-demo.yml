@@ -1,0 +1,114 @@
+name: Build WASM Demo & Deploy Static Site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-wasm-demo:
+    name: Compile ISO C99 to WASM & Package Static Demo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Emscripten SDK
+        uses: mymindstorm/setup-emsdk@v14
+
+      - name: Compile firmware/bgnn_infer.c to WebAssembly
+        run: |
+          mkdir -p dist_web
+          emcc -std=c99 -O2 -Wall -Wextra -Werror -pedantic \
+            -Ifirmware \
+            firmware/bgnn_infer.c web_demo/bgnn_wasm_shim.c -lm \
+            -sMODULARIZE=1 \
+            -sEXPORT_NAME=createBgnnModule \
+            -sEXPORTED_RUNTIME_METHODS='["HEAPF32","HEAPU16","HEAPU8"]' \
+            -sEXPORTED_FUNCTIONS='["_bgnn_wasm_x_ptr","_bgnn_wasm_src_ptr","_bgnn_wasm_dst_ptr","_bgnn_wasm_eattr_ptr","_bgnn_wasm_mel_ptr","_bgnn_wasm_logits_ptr","_bgnn_wasm_workspace_bytes","_bgnn_wasm_flash_bytes","_bgnn_wasm_run","_bgnn_wasm_self_test"]' \
+            -o dist_web/bgnn_infer.js
+          ls -lh dist_web/bgnn_infer.*
+
+      - name: Verify WASM parity in Node.js
+        run: |
+          node - << 'EOF'
+          const assert = require("assert");
+          const path = require("path");
+          const createBgnnModule = require(path.resolve("dist_web/bgnn_infer.js"));
+          (async () => {
+            const m = await createBgnnModule();
+            const ws = m._bgnn_wasm_workspace_bytes();
+            const flash = m._bgnn_wasm_flash_bytes();
+            const logit0 = m._bgnn_wasm_self_test();
+            const diff = Math.abs(logit0 - 0.8315016);
+            assert.strictEqual(ws, 113216, `Unexpected workspace bytes: ${ws}`);
+            assert.strictEqual(flash, 108964, `Unexpected flash bytes: ${flash}`);
+            assert(diff < 1e-6, `WASM parity mismatch: ${logit0} (diff=${diff})`);
+            // Verify zero-edge dummy node path (no_peaks case).
+            const xPtr = m._bgnn_wasm_x_ptr();
+            const melPtr = m._bgnn_wasm_mel_ptr();
+            m.HEAPF32.fill(0, xPtr >> 2, (xPtr >> 2) + 16);
+            m.HEAPU8.fill(0, melPtr, melPtr + 8192);
+            assert.strictEqual(m._bgnn_wasm_run(1, 0), 0, "bgnn_wasm_run(1, 0) failed");
+            console.log(`WASM parity OK: ws=${ws} B, flash=${flash} B, logit0=${logit0.toFixed(7)} (diff=${diff.toExponential(2)})`);
+          })();
+          EOF
+
+      - name: Assemble Static Space & GitHub Pages bundle
+        run: |
+          cp web_demo/index.html web_demo/style.css web_demo/app.js web_demo/dsp.js web_demo/taxonomy.js dist_web/
+          mkdir -p dist_web/examples
+          cp -r demo/examples/* dist_web/examples/
+          cat << 'EOF' > dist_web/README.md
+          ---
+          title: Bioacoustic GNN v4.1 (WASM C99 INT8)
+          emoji: 🦉
+          colorFrom: indigo
+          colorTo: emerald
+          sdk: static
+          pinned: false
+          license: mit
+          ---
+
+          # Bioacoustic GNN (`v4.1`) — Browser WebAssembly ISO C99 INT8 Demo
+
+          Zero-server, zero-PyTorch browser demo running `firmware/bgnn_infer.c` compiled to
+          WebAssembly (`113,216 B` static workspace, `108,964 B` INT8 weights).
+
+          Source repository: [ShotSchmal/bioacoustic-gnn](https://github.com/ShotSchmal/bioacoustic-gnn)
+          Audio credits: [examples/CREDITS.md](examples/CREDITS.md)
+          EOF
+
+      - name: Upload HF Static Space bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hf-static-space-bundle
+          path: dist_web/
+          retention-days: 30
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist_web
+
+  deploy-pages:
+    name: Deploy Static WASM Demo to GitHub Pages
+    needs: build-wasm-demo
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -31,6 +31,7 @@ kaggle_tmp_ds/
 .DS_Store
 Thumbs.db
 hf_space_dist/
+dist_web/
 demo/*.dll
 demo/*.so
 demo/*.dylib
