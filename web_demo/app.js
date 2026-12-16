@@ -339,7 +339,19 @@ function populateTaxonomyTable() {
 
 async function loadExamples() {
   try {
-    const res = await fetch("./examples/examples_manifest.json");
+    let basePath = "./examples";
+    let res = await fetch(`${basePath}/examples_manifest.json`);
+    if (!res.ok) {
+      basePath = ".";
+      res = await fetch("./examples_manifest.json");
+    }
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const creditsLink = document.querySelector(".credits-note a");
+    if (creditsLink) {
+      creditsLink.href = `${basePath}/CREDITS.md`;
+    }
     const items = await res.json();
     examplesListEl.innerHTML = "";
     for (const item of items) {
@@ -351,7 +363,7 @@ async function loadExamples() {
         <span>${item.duration_sec}s · ${item.xc_id} · ${item.license_name}</span>
       `;
       btn.addEventListener("click", async () => {
-        const url = `./examples/${item.filename}`;
+        const url = `${basePath}/${item.filename}`;
         audioPlayerEl.src = url;
         audioPlayerEl.hidden = false;
         const r = await fetch(url);

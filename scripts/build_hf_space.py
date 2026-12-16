@@ -18,7 +18,7 @@ HF_README_CONTENT = """---
 title: Bioacoustic GNN v4.1 (ISO C99 INT8)
 emoji: 🦉
 colorFrom: indigo
-colorTo: emerald
+colorTo: green
 sdk: gradio
 sdk_version: "5.29.0"
 python_version: "3.12"

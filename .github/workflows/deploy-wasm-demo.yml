@@ -73,7 +73,7 @@ jobs:
           title: Bioacoustic GNN v4.1 (WASM C99 INT8)
           emoji: 🦉
           colorFrom: indigo
-          colorTo: emerald
+          colorTo: green
           sdk: static
           pinned: false
           license: mit
